@@ -1,3 +1,5 @@
+#pragma once
+
 #include <coursework/request_handler.hpp>
 #include <string>
 

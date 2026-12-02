@@ -42,6 +42,13 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(nlohmann_json)
 
 # ============================================================
+# Boost
+# ============================================================
+
+find_package(Boost CONFIG REQUIRED)
+find_package(Threads REQUIRED)
+
+# ============================================================
 # Coursework core
 # ============================================================
 
@@ -51,6 +58,8 @@ add_library(coursework_core STATIC
     src/prediction_service.cpp
     src/request_handler.cpp
     src/json_converter.cpp
+    src/server.cpp
+    src/model_loader.cpp
 )
 
 target_include_directories(coursework_core
@@ -62,6 +71,8 @@ target_link_libraries(coursework_core
     PUBLIC
         ml
         nlohmann_json::nlohmann_json
+        Threads::Threads
+        Boost::headers
 )
 
 target_compile_features(coursework_core

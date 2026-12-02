@@ -1,0 +1,12 @@
+{
+  "model_id": "linear_model",
+  "layers": [
+    {
+      "type": "linear",
+      "in_features": 2,
+      "out_features": 1,
+      "weights": [[4.0], [5.0]],
+      "bias": [2.0]
+    }
+  ]
+}
