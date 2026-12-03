@@ -13,4 +13,8 @@ PredictionResponse RequestHandler::handle(const PredictionRequest& request) cons
     return response;
 }
 
+std::vector<std::string> RequestHandler::listModels() const {
+    return prediction_service_.listModels();
+}
+
 }  // namespace coursework

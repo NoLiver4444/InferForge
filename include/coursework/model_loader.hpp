@@ -9,9 +9,7 @@ namespace coursework {
 
 class ModelLoader {
 public:
-    std::shared_ptr<ml::Model> loadFromFile(
-        const std::string& path
-    ) const;
+    std::shared_ptr<ml::Model> loadFromFile(const std::string& path) const;
 };
 
 }  // namespace coursework

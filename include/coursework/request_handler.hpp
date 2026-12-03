@@ -24,6 +24,8 @@ public:
     explicit RequestHandler(PredictionService& prediction_service);
 
     PredictionResponse handle(const PredictionRequest& request) const;
+
+    std::vector<std::string> listModels() const;
 };
 
 }  // namespace coursework

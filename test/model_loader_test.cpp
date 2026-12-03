@@ -28,15 +28,11 @@ protected:
     void SetUp() override {
         static std::atomic<unsigned long long> counter{0};
 
-        const auto timestamp =
-            std::chrono::steady_clock::now()
-                .time_since_epoch()
-                .count();
+        const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
 
-        test_dir = fs::temp_directory_path() /
-            ("inferforge_model_loader_" +
-             std::to_string(timestamp) + "_" +
-             std::to_string(counter.fetch_add(1)));
+        test_dir =
+            fs::temp_directory_path() / ("inferforge_model_loader_" + std::to_string(timestamp) +
+                                         "_" + std::to_string(counter.fetch_add(1)));
 
         fs::create_directories(test_dir);
     }
@@ -52,18 +48,14 @@ protected:
         std::ofstream file(path);
 
         if (!file) {
-            throw std::runtime_error(
-                "Cannot create temporary test file"
-            );
+            throw std::runtime_error("Cannot create temporary test file");
         }
 
         file << content;
         file.close();
 
         if (!file) {
-            throw std::runtime_error(
-                "Cannot write temporary test file"
-            );
+            throw std::runtime_error("Cannot write temporary test file");
         }
 
         return path;
@@ -88,10 +80,7 @@ protected:
         })");
     }
 
-    static ml::Tensor<float> makeInput(
-        float x1,
-        float x2
-    ) {
+    static ml::Tensor<float> makeInput(float x1, float x2) {
         ml::Tensor<float> input({1, 2});
 
         input(0, 0) = x1;
@@ -155,9 +144,7 @@ TEST_F(ModelLoaderTest, LoadsReLUAndSigmoid) {
 
     auto model = loader.loadFromFile(path.string());
 
-    auto output = model->forward(
-        makeInput(-2.0f, 2.0f)
-    );
+    auto output = model->forward(makeInput(-2.0f, 2.0f));
 
     ASSERT_EQ(output.ndim(), 2u);
     ASSERT_EQ(output.shape()[0], 1u);
@@ -167,11 +154,7 @@ TEST_F(ModelLoaderTest, LoadsReLUAndSigmoid) {
     EXPECT_NEAR(output(0, 0), 0.5f, 1e-6f);
 
     // ReLU(2) = 2 -> sigmoid(2)
-    EXPECT_NEAR(
-        output(0, 1),
-        1.0f / (1.0f + std::exp(-2.0f)),
-        1e-6f
-    );
+    EXPECT_NEAR(output(0, 1), 1.0f / (1.0f + std::exp(-2.0f)), 1e-6f);
 }
 
 TEST_F(ModelLoaderTest, LoadsMultipleLinearLayers) {
@@ -204,9 +187,7 @@ TEST_F(ModelLoaderTest, LoadsMultipleLinearLayers) {
         ]
     })");
 
-    auto model = loader.loadFromFile(
-        writeJson(config).string()
-    );
+    auto model = loader.loadFromFile(writeJson(config).string());
 
     auto output = model->forward(makeInput(1.0f, 1.0f));
 
@@ -226,28 +207,19 @@ TEST_F(ModelLoaderTest, LoadsMultipleLinearLayers) {
 TEST_F(ModelLoaderTest, MissingFileThrows) {
     const auto path = test_dir / "missing.json";
 
-    EXPECT_THROW(
-        loader.loadFromFile(path.string()),
-        std::runtime_error
-    );
+    EXPECT_THROW(loader.loadFromFile(path.string()), std::runtime_error);
 }
 
 TEST_F(ModelLoaderTest, InvalidJsonThrows) {
     const auto path = writeText("{invalid json}");
 
-    EXPECT_THROW(
-        loader.loadFromFile(path.string()),
-        json::parse_error
-    );
+    EXPECT_THROW(loader.loadFromFile(path.string()), json::parse_error);
 }
 
 TEST_F(ModelLoaderTest, RootMustBeObject) {
     const auto path = writeText("[1, 2, 3]");
 
-    EXPECT_THROW(
-        loader.loadFromFile(path.string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(path.string()), std::invalid_argument);
 }
 
 TEST_F(ModelLoaderTest, MissingModelIdThrows) {
@@ -255,10 +227,7 @@ TEST_F(ModelLoaderTest, MissingModelIdThrows) {
 
     config.erase("model_id");
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        json::out_of_range
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), json::out_of_range);
 }
 
 TEST_F(ModelLoaderTest, EmptyModelIdThrows) {
@@ -266,10 +235,7 @@ TEST_F(ModelLoaderTest, EmptyModelIdThrows) {
 
     config["model_id"] = "";
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 TEST_F(ModelLoaderTest, MissingLayersThrows) {
@@ -277,10 +243,7 @@ TEST_F(ModelLoaderTest, MissingLayersThrows) {
 
     config.erase("layers");
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        json::out_of_range
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), json::out_of_range);
 }
 
 TEST_F(ModelLoaderTest, LayersMustBeArray) {
@@ -288,10 +251,7 @@ TEST_F(ModelLoaderTest, LayersMustBeArray) {
 
     config["layers"] = "linear";
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 TEST_F(ModelLoaderTest, EmptyLayersThrows) {
@@ -299,10 +259,7 @@ TEST_F(ModelLoaderTest, EmptyLayersThrows) {
 
     config["layers"] = json::array();
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 // ============================================================
@@ -314,10 +271,7 @@ TEST_F(ModelLoaderTest, UnsupportedLayerThrows) {
 
     config["layers"][0]["type"] = "transformer";
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 TEST_F(ModelLoaderTest, ZeroFeaturesThrows) {
@@ -325,10 +279,7 @@ TEST_F(ModelLoaderTest, ZeroFeaturesThrows) {
 
     config["layers"][0]["in_features"] = 0;
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 TEST_F(ModelLoaderTest, NegativeFeaturesThrows) {
@@ -336,10 +287,7 @@ TEST_F(ModelLoaderTest, NegativeFeaturesThrows) {
 
     config["layers"][0]["out_features"] = -1;
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 TEST_F(ModelLoaderTest, FractionalFeaturesThrows) {
@@ -347,49 +295,31 @@ TEST_F(ModelLoaderTest, FractionalFeaturesThrows) {
 
     config["layers"][0]["in_features"] = 2.5;
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 TEST_F(ModelLoaderTest, InvalidWeightsShapeThrows) {
     json config = linearConfig();
 
     // Expected 2 rows, but only 1 provided.
-    config["layers"][0]["weights"] = json::parse(
-        "[[2.0]]"
-    );
+    config["layers"][0]["weights"] = json::parse("[[2.0]]");
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 
     // Expected 1 column, but 2 provided.
     config = linearConfig();
 
-    config["layers"][0]["weights"] = json::parse(
-        "[[2.0, 4.0], [3.0, 5.0]]"
-    );
+    config["layers"][0]["weights"] = json::parse("[[2.0, 4.0], [3.0, 5.0]]");
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 TEST_F(ModelLoaderTest, InvalidBiasShapeThrows) {
     json config = linearConfig();
 
-    config["layers"][0]["bias"] = json::parse(
-        "[-1.0, 2.0]"
-    );
+    config["layers"][0]["bias"] = json::parse("[-1.0, 2.0]");
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 TEST_F(ModelLoaderTest, NonNumericWeightsThrows) {
@@ -397,10 +327,7 @@ TEST_F(ModelLoaderTest, NonNumericWeightsThrows) {
 
     config["layers"][0]["weights"][0][0] = "hello";
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 TEST_F(ModelLoaderTest, NonFiniteWeightsThrows) {
@@ -409,10 +336,7 @@ TEST_F(ModelLoaderTest, NonFiniteWeightsThrows) {
     // Valid JSON number, too large for float.
     config["layers"][0]["weights"][0][0] = 1e100;
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 TEST_F(ModelLoaderTest, NonNumericBiasThrows) {
@@ -420,10 +344,7 @@ TEST_F(ModelLoaderTest, NonNumericBiasThrows) {
 
     config["layers"][0]["bias"][0] = true;
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 TEST_F(ModelLoaderTest, IncompatibleLinearDimensionsThrows) {
@@ -439,10 +360,7 @@ TEST_F(ModelLoaderTest, IncompatibleLinearDimensionsThrows) {
         "bias": [0.0]
     })"));
 
-    EXPECT_THROW(
-        loader.loadFromFile(writeJson(config).string()),
-        std::invalid_argument
-    );
+    EXPECT_THROW(loader.loadFromFile(writeJson(config).string()), std::invalid_argument);
 }
 
 }  // namespace coursework

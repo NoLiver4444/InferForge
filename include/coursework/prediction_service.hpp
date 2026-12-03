@@ -18,6 +18,8 @@ public:
     PredictionService(ModelManager& model_manager, InferenceEngine& inference_engine);
 
     ml::Tensor<float> predict(const std::string& model_id, const ml::Tensor<float>& input) const;
+
+    std::vector<std::string> listModels() const;
 };
 
 }  // namespace coursework

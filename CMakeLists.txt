@@ -60,6 +60,9 @@ add_library(coursework_core STATIC
     src/json_converter.cpp
     src/server.cpp
     src/model_loader.cpp
+    src/model_directory_loader.cpp
+    src/http_session.cpp
+    src/metrics_collector.cpp
 )
 
 target_include_directories(coursework_core

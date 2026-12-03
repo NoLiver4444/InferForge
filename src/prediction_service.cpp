@@ -12,4 +12,8 @@ ml::Tensor<float> PredictionService::predict(const std::string& model_id,
     return inference_engine_.run(model, input);
 }
 
+std::vector<std::string> PredictionService::listModels() const {
+    return model_manager_.listModels();
+}
+
 }  // namespace coursework

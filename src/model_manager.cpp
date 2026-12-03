@@ -1,5 +1,7 @@
+#include <algorithm>
 #include <coursework/model_manager.hpp>
 #include <stdexcept>
+#include <vector>
 
 namespace coursework {
 
@@ -47,6 +49,19 @@ std::size_t ModelManager::size() const noexcept {
 
 bool ModelManager::empty() const noexcept {
     return models_.empty();
+}
+
+std::vector<std::string> ModelManager::listModels() const {
+    std::vector<std::string> result;
+    result.reserve(models_.size());
+
+    for (const auto& model : models_) {
+        result.push_back(model.first);
+    }
+
+    std::sort(result.begin(), result.end());
+
+    return result;
 }
 
 }  // namespace coursework

@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include <ml/models/model.hpp>
 
@@ -26,6 +27,8 @@ public:
     std::size_t size() const noexcept;
 
     bool empty() const noexcept;
+
+    std::vector<std::string> listModels() const;
 };
 
 }  // namespace coursework
