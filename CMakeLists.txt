@@ -63,6 +63,7 @@ add_library(coursework_core STATIC
     src/model_directory_loader.cpp
     src/http_session.cpp
     src/metrics_collector.cpp
+    src/http_listener.cpp
 )
 
 target_include_directories(coursework_core

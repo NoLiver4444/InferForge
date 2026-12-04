@@ -414,5 +414,4 @@ TEST_F(HttpServerTest, RejectsInvalidThreadCounts) {
     );
 }
 
-
 }  // namespace coursework

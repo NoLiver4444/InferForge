@@ -27,6 +27,8 @@
 #include <boost/asio/strand.hpp>
 #include <csignal>
 
+#include <coursework/http_listener.hpp>
+
 namespace asio = boost::asio;
 namespace beast = boost::beast;
 namespace http = beast::http;
@@ -43,97 +45,108 @@ HttpServer::HttpServer(RequestHandler& handler, JsonConverter& converter, unsign
     }
 }
 
+
 void HttpServer::run() {
-    std::cout << "HTTP worker threads: "
-          << thread_count_ << '\n';
-        
     asio::io_context ioc{
         static_cast<int>(thread_count_)
     };
 
-    // Сериализует управление acceptor и остановкой.
-    auto control_strand = asio::make_strand(ioc);
+    tcp::endpoint endpoint(
+        asio::ip::make_address("127.0.0.1"),
+        port_
+    );
 
-    tcp::endpoint endpoint(asio::ip::make_address("127.0.0.1"), port_);
+    // Listener открывает порт и принимает соединения.
+    auto listener = std::make_shared<HttpListener>(
+        ioc,
+        endpoint,
+        *this
+    );
 
-    tcp::acceptor acceptor(ioc, endpoint);
+    // Обработка Ctrl+C и SIGTERM.
+    asio::signal_set signals(
+        ioc,
+        SIGINT,
+        SIGTERM
+    );
 
-    bool stopping = false;
+    signals.async_wait(
+        asio::bind_executor(
+            listener->getExecutor(),
+            [listener](
+                const boost::system::error_code& ec,
+                int signal_number
+            ) {
+                if (ec) {
+                    return;
+                }
 
-    // Регистрируем системные сигналы.
-    asio::signal_set signals(ioc, SIGINT, SIGTERM);
+                std::cout
+                    << "\nShutdown signal received: "
+                    << signal_number
+                    << '\n';
 
-    // Обработчик завершения сервера.
-    signals.async_wait(asio::bind_executor(
-        control_strand, [&](const boost::system::error_code& ec, int signal_number) {
-            if (ec) {
-                return;
+                listener->stop();
+
+                std::cout
+                    << "Waiting for active sessions...\n";
             }
+        )
+    );
 
-            stopping = true;
+    listener->run();
 
-            std::cout << "\nShutdown signal received: " << signal_number << '\n';
-
-            // Новые подключения больше не принимаем.
-            boost::system::error_code close_ec;
-            acceptor.close(close_ec);
-
-            if (close_ec) {
-                std::cerr << "Acceptor close error: " << close_ec.message() << '\n';
-            }
-
-            std::cout << "Waiting for active sessions...\n";
-        }));
-
-    std::function<void()> doAccept;
-
-    doAccept = [&]() {
-        if (stopping) {
-            return;
-        }
-
-        // Для каждой новой сессии создаём свой strand.
-        acceptor.async_accept(
-            asio::make_strand(ioc),
-            asio::bind_executor(
-                control_strand, [&](boost::system::error_code ec, tcp::socket socket) {
-                    if (stopping) {
-                        return;
-                    }
-
-                    if (ec) {
-                        if (ec != asio::error::operation_aborted) {
-                            std::cerr << "Accept error: " << ec.message() << '\n';
-                        }
-                    } else {
-                        std::make_shared<HttpSession>(std::move(socket), *this)->run();
-                    }
-
-                    if (!stopping) {
-                        doAccept();
-                    }
-                }));
-    };
-
-    // Сначала регистрируем приём подключений.
-    doAccept();
+    std::cout
+        << "HTTP worker threads: "
+        << thread_count_
+        << '\n';
 
     std::vector<std::thread> threads;
     threads.reserve(thread_count_ - 1);
 
+    // Создаём дополнительные рабочие потоки.
     for (std::size_t i = 1; i < thread_count_; ++i) {
         threads.emplace_back([&ioc]() {
-            ioc.run();
+            try {
+                ioc.run();
+            } catch (const std::exception& e) {
+                std::cerr
+                    << "Worker error: "
+                    << e.what()
+                    << '\n';
+
+                ioc.stop();
+            } catch (...) {
+                std::cerr
+                    << "Unknown worker error\n";
+
+                ioc.stop();
+            }
         });
     }
 
-    // Основной поток тоже выполняет задачи.
-    ioc.run();
+    // Основной поток тоже выполняет обработчики.
+    try {
+        ioc.run();
+    } catch (const std::exception& e) {
+        std::cerr
+            << "Main worker error: "
+            << e.what()
+            << '\n';
+
+        ioc.stop();
+    } catch (...) {
+        std::cerr << "Unknown main worker error\n";
+        ioc.stop();
+    }
 
     for (auto& thread : threads) {
         thread.join();
     }
+
+    std::cout << "InferForge stopped.\n";
 }
+
 
 http::response<http::string_body> HttpServer::handleRequest(
     const http::request<http::string_body>& request) const {

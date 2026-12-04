@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>InferForge — распознавание рукописных цифр</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="page-glow" aria-hidden="true"></div>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="InferForge — главная"><span class="brand-mark">IF</span><span>Infer<span class="brand-accent">Forge</span></span></a>
+      <div class="top-right"><span class="mini-label">MNIST · C++ inference</span><span id="status" class="status-pill pending"><span class="status-dot"></span><span id="statusText">Проверяем сервер</span></span></div>
+    </header>
+    <main>
+      <section class="intro"><div class="eyebrow">AI INFERENCE LAB</div><h1>Распознавание <span>рукописных цифр</span></h1><p>Нарисуй цифру от 0 до 9 или загрузи её изображение. InferForge преобразует картинку в 784 пикселя и отправит её нейросети на C++.</p></section>
+      <div class="workspace">
+        <section class="panel input-panel" aria-labelledby="inputTitle">
+          <div class="panel-heading"><div><div class="step">01 · ВХОДНЫЕ ДАННЫЕ</div><h2 id="inputTitle">Введи цифру</h2></div><div class="small-chip">28 × 28 · grayscale</div></div>
+          <div class="tabs" role="tablist" aria-label="Способ ввода">
+            <button type="button" class="tab active" role="tab" aria-selected="true" id="drawTab" aria-controls="drawPane">✎ Нарисовать</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" id="uploadTab" aria-controls="uploadPane">↥ Загрузить фото</button>
+          </div>
+          <div id="drawPane" role="tabpanel" aria-labelledby="drawTab">
+            <div class="drawing-wrap"><canvas id="drawingCanvas" width="336" height="336" aria-label="Поле рисования цифры"></canvas><div class="canvas-hint">Рисуй мышью или пальцем</div></div>
+            <div class="controls"><div class="size-control"><label for="brushRange">Толщина кисти</label><input id="brushRange" type="range" min="12" max="42" step="2" value="26" /></div><button class="outline-button" id="clearBtn" type="button">↺ Очистить</button></div>
+          </div>
+          <div id="uploadPane" role="tabpanel" aria-labelledby="uploadTab" hidden>
+            <label id="dropzone" class="dropzone" for="fileInput"><span class="upload-icon">↥</span><strong>Перетащи изображение сюда</strong><span>или нажми, чтобы выбрать PNG, JPG, WEBP</span><span class="upload-caption">Одна цифра, желательно крупно и на контрастном фоне</span></label>
+            <input id="fileInput" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" />
+            <div class="upload-preview" id="uploadPreview" hidden><img id="uploadedImage" alt="Загруженное изображение" /><span id="fileName"></span></div>
+          </div>
+          <button type="button" id="predictBtn" class="primary-button">Распознать цифру <span aria-hidden="true">→</span></button>
+          <div id="message" class="message" role="status" aria-live="polite"></div>
+        </section>
+        <section class="panel output-panel" aria-labelledby="outputTitle">
+          <div class="panel-heading"><div><div class="step">02 · РЕЗУЛЬТАТ</div><h2 id="outputTitle">Предсказание</h2></div><span class="model-tag">mnist_mlp</span></div>
+          <div class="result-top"><div><div class="result-caption">Распознанная цифра</div><div id="prediction" class="prediction empty">—</div><div id="confidence" class="confidence">Результат появится здесь</div></div><div class="preview-wrap"><span>Вход нейросети</span><canvas id="mnistPreview" width="28" height="28" aria-label="Обработанное изображение 28 на 28 пикселей"></canvas><small>28 × 28</small></div></div>
+          <div class="prob-header"><h3>Вероятности классов</h3><span>Softmax по logits</span></div>
+          <div class="bars" id="probabilities" aria-label="Вероятности цифр от 0 до 9"></div>
+          <div class="performance"><div><span>Задержка HTTP</span><strong id="latency">—</strong></div><div><span>Модель</span><strong>784 → 128 → 10</strong></div><div><span>API</span><strong>POST /predict</strong></div></div>
+        </section>
+      </div>
+      <footer><span><span class="footer-dot"></span> InferForge · Асинхронный C++ HTTP-сервер</span><span>Сеть и инференс — Boost.Beast / Asio · MNIST</span></footer>
+    </main>
+  </div>
+</body>
+</html>

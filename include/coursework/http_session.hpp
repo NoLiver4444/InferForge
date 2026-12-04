@@ -40,7 +40,7 @@ private:
 
     beast::flat_buffer buffer_;
 
-    http::request<http::string_body> request_;
+    http::request_parser<http::string_body> parser_;
 
     http::response<http::string_body> response_;
 
